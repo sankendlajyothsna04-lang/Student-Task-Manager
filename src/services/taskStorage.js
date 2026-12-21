@@ -2,66 +2,97 @@ import { sampleTasks } from '../data/sampleTasks';
 
 const STORAGE_KEY = 'student_task_manager_tasks';
 
-/**
- * Retrieve all tasks.
- * TODO: Implement LocalStorage persistence:
- * 1. Read JSON string from localStorage.getItem(STORAGE_KEY).
- * 2. Parse and return stored tasks if present.
- * 3. Seed LocalStorage with sampleTasks on first load if empty.
- */
+function normalizeTask(task) {
+  return {
+    ...task,
+    priority: task.priority || 'Medium',
+    status: task.status || 'pending',
+  };
+}
+
 export function getTasks() {
-  return sampleTasks;
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) {
+      const seeded = sampleTasks.map(normalizeTask);
+      saveTasks(seeded);
+      return seeded;
+    }
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      return parsed.map(normalizeTask);
+    }
+  } catch {
+    // Fallback to sampleTasks if localStorage is unavailable or corrupted
+  }
+  return sampleTasks.map(normalizeTask);
 }
 
-/**
- * Persist the full task list to LocalStorage.
- * TODO: Save the serialized tasks array to localStorage under STORAGE_KEY.
- */
 export function saveTasks(tasks) {
-  console.warn('TODO: saveTasks is not implemented yet.', { STORAGE_KEY, count: tasks?.length });
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+  } catch {
+    // Ignore storage quota errors
+  }
 }
 
-/**
- * Find a single task by ID.
- * TODO: Read from persisted tasks once LocalStorage integration is complete.
- */
 export function getTaskById(taskId) {
   const tasks = getTasks();
   return tasks.find((task) => task.id === taskId) || null;
 }
 
-/**
- * Create a new task and persist it.
- * TODO: Generate a unique ID, set default status ('pending'), append to tasks, and call saveTasks().
- */
 export function createTask(taskInput) {
-  console.warn('TODO: createTask is not implemented yet.', taskInput);
-  return null;
+  const tasks = getTasks();
+  const newTask = normalizeTask({
+    id: `task-${Date.now()}`,
+    title: taskInput.title?.trim() || 'Untitled Task',
+    description: taskInput.description?.trim() || '',
+    category: taskInput.category || 'Assignment',
+    priority: taskInput.priority || 'Medium',
+    dueDate: taskInput.dueDate || '',
+    status: 'pending',
+    notes: taskInput.notes?.trim() || '',
+  });
+  const nextTasks = [newTask, ...tasks];
+  saveTasks(nextTasks);
+  return newTask;
 }
 
-/**
- * Update an existing task by ID.
- * TODO: Find task by ID, merge updated fields, save updated list, and return the updated task.
- */
 export function updateTask(taskId, updates) {
-  console.warn('TODO: updateTask is not implemented yet.', { taskId, updates });
-  return null;
+  const tasks = getTasks();
+  let updatedTask = null;
+  const nextTasks = tasks.map((task) => {
+    if (task.id === taskId) {
+      updatedTask = normalizeTask({ ...task, ...updates });
+      return updatedTask;
+    }
+    return task;
+  });
+  saveTasks(nextTasks);
+  return updatedTask;
 }
 
-/**
- * Delete a task by ID.
- * TODO: Filter out the task with taskId and call saveTasks().
- */
 export function deleteTask(taskId) {
-  console.warn('TODO: deleteTask is not implemented yet.', taskId);
-  return false;
+  const tasks = getTasks();
+  const nextTasks = tasks.filter((task) => task.id !== taskId);
+  if (nextTasks.length === tasks.length) return false;
+  saveTasks(nextTasks);
+  return true;
 }
 
-/**
- * Toggle task status between 'pending' and 'completed'.
- * TODO: Flip status for the matching taskId and persist the change.
- */
 export function toggleTaskStatus(taskId) {
-  console.warn('TODO: toggleTaskStatus is not implemented yet.', taskId);
-  return null;
+  const tasks = getTasks();
+  let updatedTask = null;
+  const nextTasks = tasks.map((task) => {
+    if (task.id === taskId) {
+      updatedTask = {
+        ...task,
+        status: task.status === 'completed' ? 'pending' : 'completed',
+      };
+      return updatedTask;
+    }
+    return task;
+  });
+  saveTasks(nextTasks);
+  return updatedTask;
 }

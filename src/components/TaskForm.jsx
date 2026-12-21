@@ -1,29 +1,37 @@
 import { useState } from 'react';
-import { TASK_CATEGORIES } from '../data/sampleTasks';
+import { Save } from 'lucide-react';
+import { TASK_CATEGORIES, TASK_PRIORITIES } from '../data/sampleTasks';
 
-function TaskForm({ initialValues, submitLabel = 'Save Task' }) {
+function TaskForm({ initialValues, submitLabel = 'Save Task', onSubmit }) {
   const [title, setTitle] = useState(initialValues?.title || '');
   const [description, setDescription] = useState(initialValues?.description || '');
   const [dueDate, setDueDate] = useState(initialValues?.dueDate || '');
   const [category, setCategory] = useState(initialValues?.category || TASK_CATEGORIES[0]);
+  const [priority, setPriority] = useState(initialValues?.priority || 'Medium');
   const [notes, setNotes] = useState(initialValues?.notes || '');
-  const [feedback, setFeedback] = useState('');
+  const [error, setError] = useState('');
 
   const handleSubmit = (event) => {
     event.preventDefault();
 
-    // TODO: Add form validation (required title, valid due date, max lengths, inline error messages)
-    // TODO: Call createTask() or updateTask() from src/services/taskStorage.js to persist changes
-    // TODO: Redirect to /tasks or task details page after successful save
-    console.log('Form submitted (not persisted yet):', {
-      title,
-      description,
+    if (!title.trim()) {
+      setError('Please enter a task title.');
+      return;
+    }
+
+    setError('');
+    const payload = {
+      title: title.trim(),
+      description: description.trim(),
       dueDate,
       category,
-      notes,
-    });
+      priority,
+      notes: notes.trim(),
+    };
 
-    setFeedback('TODO: Task creation/editing is not wired to LocalStorage yet.');
+    if (onSubmit) {
+      onSubmit(payload);
+    }
   };
 
   return (
@@ -36,6 +44,7 @@ function TaskForm({ initialValues, submitLabel = 'Save Task' }) {
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="e.g., Algorithms Assignment 3"
+          required
         />
       </div>
 
@@ -50,29 +59,46 @@ function TaskForm({ initialValues, submitLabel = 'Save Task' }) {
         />
       </div>
 
-      <div className="form-group">
-        <label htmlFor="task-due-date">Due Date</label>
-        <input
-          id="task-due-date"
-          type="date"
-          value={dueDate}
-          onChange={(e) => setDueDate(e.target.value)}
-        />
-      </div>
+      <div className="form-row-grid form-row-3">
+        <div className="form-group">
+          <label htmlFor="task-due-date">Due Date</label>
+          <input
+            id="task-due-date"
+            type="date"
+            value={dueDate}
+            onChange={(e) => setDueDate(e.target.value)}
+          />
+        </div>
 
-      <div className="form-group">
-        <label htmlFor="task-category">Category</label>
-        <select
-          id="task-category"
-          value={category}
-          onChange={(e) => setCategory(e.target.value)}
-        >
-          {TASK_CATEGORIES.map((cat) => (
-            <option key={cat} value={cat}>
-              {cat}
-            </option>
-          ))}
-        </select>
+        <div className="form-group">
+          <label htmlFor="task-category">Category</label>
+          <select
+            id="task-category"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          >
+            {TASK_CATEGORIES.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="form-group">
+          <label htmlFor="task-priority">Priority</label>
+          <select
+            id="task-priority"
+            value={priority}
+            onChange={(e) => setPriority(e.target.value)}
+          >
+            {TASK_PRIORITIES.map((level) => (
+              <option key={level} value={level}>
+                {level}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
       <div className="form-group">
@@ -86,11 +112,14 @@ function TaskForm({ initialValues, submitLabel = 'Save Task' }) {
         />
       </div>
 
-      <button type="submit" className="btn-primary">
-        {submitLabel}
-      </button>
+      {error && <p className="feedback-error">{error}</p>}
 
-      {feedback && <p className="feedback-notice">{feedback}</p>}
+      <div className="form-submit-row">
+        <button type="submit" className="btn-primary">
+          <Save size={16} />
+          {submitLabel}
+        </button>
+      </div>
     </form>
   );
 }
